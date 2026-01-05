@@ -7,6 +7,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import com.stripe.android.core.strings.ResolvableString
 import com.stripe.android.core.strings.resolvableString
 import com.stripe.android.model.CardBrand
+import com.stripe.android.model.CardFunding
 import com.stripe.android.uicore.elements.TextFieldState
 import com.stripe.android.uicore.elements.TextFieldStateConstants
 import com.stripe.android.R as StripeR
@@ -24,6 +25,7 @@ class CvcConfig : CardDetailsTextFieldConfig {
 
     override fun determineState(
         brand: CardBrand,
+        funding: CardFunding?,
         number: String,
         numberAllowedDigits: Int
     ): TextFieldState {
@@ -32,11 +34,11 @@ class CvcConfig : CardDetailsTextFieldConfig {
             TextFieldStateConstants.Error.Blank
         } else if (brand == CardBrand.Unknown) {
             when (number.length) {
-                numberAllowedDigits -> TextFieldStateConstants.Valid.Full
+                numberAllowedDigits -> TextFieldStateConstants.Valid.Full()
                 else -> TextFieldStateConstants.Valid.Limitless
             }
         } else if (isDigitLimit && number.length == numberAllowedDigits) {
-            TextFieldStateConstants.Valid.Full
+            TextFieldStateConstants.Valid.Full()
         } else if (isDigitLimit && brand.cvcLength.contains(number.length)) {
             TextFieldStateConstants.Valid.Limitless
         } else if (isDigitLimit && number.length < numberAllowedDigits) {
