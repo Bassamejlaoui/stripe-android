@@ -31,6 +31,7 @@ import com.stripe.android.PaymentConfiguration
 import com.stripe.android.R
 import com.stripe.android.cards.AccountRangeFixtures
 import com.stripe.android.cards.CardAccountRangeRepository
+import com.stripe.android.cards.CardAccountRangeService
 import com.stripe.android.cards.CardNumber
 import com.stripe.android.cards.NullCardAccountRangeRepository
 import com.stripe.android.cards.StaticCardAccountRangeSource
@@ -49,6 +50,8 @@ import com.stripe.android.utils.TestUtils.idleLooper
 import com.stripe.android.utils.createTestActivityRule
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -693,6 +696,27 @@ internal class CardNumberEditTextTest {
 
         ActivityScenario.launch(TestActivity::class.java)
             .use { activityScenario ->
+                val accountRangeService = object : CardAccountRangeService {
+                    var cancelAccountRangeRepositoryJobCount = 0
+                    override val isLoading = MutableStateFlow(false)
+                    override val accountRangesStateFlow = MutableStateFlow(emptyList<AccountRange>())
+                    override val accountRangeResultFlow =
+                        MutableSharedFlow<CardAccountRangeService.AccountRangesResult>()
+
+                    override fun onCardNumberChanged(
+                        cardNumber: CardNumber.Unvalidated,
+                        isCbcEligible: Boolean
+                    ) = Unit
+
+                    override fun queryAccountRangeRepository(cardNumber: CardNumber.Unvalidated) = Unit
+
+                    override fun cancelAccountRangeRepositoryJob() {
+                        cancelAccountRangeRepositoryJobCount += 1
+                    }
+
+                    override fun updateAccountRangesResult(accountRanges: List<AccountRange>) = Unit
+                }
+
                 activityScenario.onActivity { activity ->
                     val cardNumberEditText = CardNumberEditText(
                         activity,
@@ -700,18 +724,17 @@ internal class CardNumberEditTextTest {
                         workContext = testDispatcher,
                         cardAccountRangeRepository = DelayedCardAccountRangeRepository(),
                         analyticsRequestExecutor = analyticsRequestExecutor,
-                        paymentAnalyticsRequestFactory = analyticsRequestFactory
+                        paymentAnalyticsRequestFactory = analyticsRequestFactory,
+                        accountRangeService = accountRangeService
                     )
 
                     activity.layout.addView(cardNumberEditText)
 
                     cardNumberEditText.setText(UNIONPAY_16_NO_SPACES)
-                    assertThat(cardNumberEditText.accountRangeService.accountRangeRepositoryJob)
-                        .isNotNull()
+                    assertThat(accountRangeService.cancelAccountRangeRepositoryJobCount).isEqualTo(0)
 
                     activity.layout.removeView(cardNumberEditText)
-                    assertThat(cardNumberEditText.accountRangeService.accountRangeRepositoryJob)
-                        .isNull()
+                    assertThat(accountRangeService.cancelAccountRangeRepositoryJobCount).isEqualTo(1)
                 }
             }
     }
