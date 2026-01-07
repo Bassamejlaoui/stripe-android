@@ -2,7 +2,7 @@ package com.stripe.android.paymentsheet
 
 import com.google.common.truth.Truth.assertThat
 import com.stripe.android.lpmfoundations.paymentmethod.PaymentSheetCardBrandFilter
-import com.stripe.android.lpmfoundations.paymentmethod.toBrandCategory
+import com.stripe.android.lpmfoundations.paymentmethod.toPaymentSheetBrandCategory
 import com.stripe.android.model.CardBrand
 import com.stripe.android.model.PaymentMethod
 import com.stripe.android.testing.PaymentMethodFactory
@@ -31,7 +31,7 @@ class PaymentSheetCardBrandFilterTest {
         )
 
         for (brand in CardBrand.entries) {
-            val brandCategory = brand.toBrandCategory()
+            val brandCategory = brand.toPaymentSheetBrandCategory()
             val isExpectedToBeAccepted =
                 brandCategory != null && allowedBrands.contains(brandCategory)
             val isAccepted = filter.isAccepted(brand)
@@ -51,7 +51,7 @@ class PaymentSheetCardBrandFilterTest {
         )
 
         for (brand in CardBrand.entries) {
-            val brandCategory = brand.toBrandCategory()
+            val brandCategory = brand.toPaymentSheetBrandCategory()
             val isExpectedToBeAccepted =
                 brandCategory == null || !disallowedBrands.contains(brandCategory)
             val isAccepted = filter.isAccepted(brand)
@@ -70,7 +70,7 @@ class PaymentSheetCardBrandFilterTest {
         )
 
         for (brand in CardBrand.entries) {
-            if (brand.toBrandCategory() == null) {
+            if (brand.toPaymentSheetBrandCategory() == null) {
                 assertThat(filter.isAccepted(brand)).isFalse()
             }
         }
@@ -86,7 +86,7 @@ class PaymentSheetCardBrandFilterTest {
         )
 
         for (brand in CardBrand.entries) {
-            if (brand.toBrandCategory() == null) {
+            if (brand.toPaymentSheetBrandCategory() == null) {
                 assertThat(filter.isAccepted(brand)).isTrue()
             }
         }
