@@ -89,10 +89,7 @@ internal class CardWidgetViewModel(
     }
 }
 
-internal fun View.doWithCardWidgetViewModel(
-    viewModelStoreOwner: ViewModelStoreOwner? = null,
-    action: LifecycleOwner.(CardWidgetViewModel) -> Unit,
-) {
+internal fun View.cardWidgetViewModel(viewModelStoreOwner: ViewModelStoreOwner? = null): CardWidgetViewModel? {
     val lifecycleOwner = findViewTreeLifecycleOwner()
     val storeOwner = viewModelStoreOwner ?: findViewTreeViewModelStoreOwner()
 
@@ -104,14 +101,22 @@ internal fun View.doWithCardWidgetViewModel(
                 error("Couldn't find a ViewModelStoreOwner for view")
             }
         }
-        return
+        return null
     }
 
     val factory = CardWidgetViewModel.Factory(context.applicationContext)
-    val viewModel = ViewModelProvider(
+    return ViewModelProvider(
         owner = storeOwner,
         factory = factory,
     )[CardWidgetViewModel::class.java]
+}
+
+internal fun View.doWithCardWidgetViewModel(
+    viewModelStoreOwner: ViewModelStoreOwner? = null,
+    action: LifecycleOwner.(CardWidgetViewModel) -> Unit,
+) {
+    val lifecycleOwner = findViewTreeLifecycleOwner() ?: return
+    val viewModel = cardWidgetViewModel(viewModelStoreOwner) ?: return
 
     lifecycleOwner.action(viewModel)
 }
